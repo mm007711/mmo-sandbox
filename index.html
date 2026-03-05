@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MMO 宏观经济与商业化推演沙盘 | 2026春招</title>
+    <!--
+    V16 Ultimate Polish Edition
+    Added: Tech Grid Background, Terminal Boot Sequence, Chart Axis Stabilization.
+    -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        
+        body { 
+            font-family: 'Inter', 'Noto Sans SC', sans-serif; 
+            background-color: #0f172a; /* slate-900 */
+            color: #e2e8f0; /* slate-200 */
+            overflow-x: hidden; 
+            scroll-behavior: smooth; 
+            /* 🌟 终极打磨：增加微弱的工程蓝图网格背景 */
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), 
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* 极简专业滑块 */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-thumb { 
+            -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%; 
+            background: #cbd5e1; cursor: pointer; margin-top: -5px; 
+            border: 2px solid #0f172a;
+            transition: background-color 0.15s, transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { background: #fff; transform: scale(1.1); }
+        input[type=range]::-webkit-slider-runnable-track { 
+            width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; 
+        }
+        
+        /* 颜色类 */
+        .track-blue::-webkit-slider-runnable-track { background: #3b82f6; }
+        .track-rose::-webkit-slider-runnable-track { background: #f43f5e; }
+        .track-emerald::-webkit-slider-runnable-track { background: #10b981; }
+        .track-amber::-webkit-slider-runnable-track { background: #f59e0b; }
+
+        /* 扁平化面板 */
+        .panel { 
+            background: rgba(30, 41, 59, 0.85); /* slate-800 with slight transparency */
+            border: 1px solid #334155; /* slate-700 */
+            border-radius: 0.5rem; 
+            backdrop-filter: blur(8px);
+        }
+        .chart-container { position: relative; width: 100%; height: 260px; }
+        .chart-container-large { position: relative; width: 100%; height: 320px; }
+        
+        /* 极简滚动条 */
+        .terminal-log { max-height: 150px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #475569 transparent; }
+        .terminal-log::-webkit-scrollbar { width: 4px; }
+        .terminal-log::-webkit-scrollbar-thumb { background: #475569; border-radius: 2px; }
+        
+        /* 无SVG流程图节点 */
+        .flow-node { 
+            background: #1e293b; border: 1px solid #475569; border-radius: 6px; 
+            padding: 1rem; text-align: center; font-weight: 500; z-index: 10; 
+            width: 100%; max-width: 300px; margin: 0 auto; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        .flow-node-danger { border-color: #f43f5e; background: rgba(244, 63, 94, 0.1); color: #fda4af; }
+        .flow-node-fatal { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.1); color: #d8b4fe; }
+        .flow-arrow-down { width: 2px; height: 24px; background: #475569; margin: 0 auto; }
+
+        /* 状态警报 */
+        .status-danger { border-color: #f43f5e; background-color: rgba(244, 63, 94, 0.15); color: #f43f5e; }
+        .status-warning { border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .status-stable { border-color: #10b981; background-color: rgba(16, 185, 129, 0.15); color: #10b981; }
+
+        /* 扁平化按钮 */
+        .btn-action { 
+            background: #334155; color: #f8fafc; border: 1px solid #475569; 
+            transition: all 0.15s; font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .btn-action:hover:not(:disabled) { background: #475569; border-color: #64748b; }
+        .btn-action:active:not(:disabled) { transform: translateY(1px); }
+        .btn-primary { background: #2563eb; border-color: #3b82f6; }
+        .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+        .btn-disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* 细节折叠 */
+        #doc-modal { transition: opacity 0.2s ease; }
+        .hide-modal { opacity: 0; pointer-events: none; }
+        details > summary { list-style: none; outline: none; }
+        details > summary::-webkit-details-marker { display: none; }
+        .code-comment { color: #64748b; font-style: italic; }
+
+        .sticky-nav { position: sticky; top: 0; z-index: 40; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid #334155; backdrop-filter: blur(8px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative text-sm">
+
+    <!-- 顶部：个人背景说明 (谦虚、务实) -->
+    <header class="p-5 md:p-8 border-b border-slate-800 bg-[#0f172a]/90 relative z-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-6">
+                <div class="flex-1">
+                    <div class="inline-flex items-center gap-2 mb-3">
+                        <span class="px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-800 border border-slate-700 rounded shadow-inner">PORTFOLIO_PROJECT</span>
+                        <span class="text-xs text-slate-500 font-mono">Date: 2026.03</span>
+                    </div>
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight mb-4 text-slate-100 drop-shadow-md">
+                        MMO 宏观经济与商业化推演沙盘
+                    </h1>
+                    <div class="p-4 bg-slate-800/80 border-l-2 border-blue-500 rounded text-xs leading-relaxed max-w-4xl text-slate-300 shadow-sm">
+                        <strong class="text-blue-400">开发说明：</strong><br/>
+                        使用者您好，本模型创作者是某大一在读生。由于对游戏经济系统抱有浓厚兴趣，我基于对《逆水寒》《一梦江湖》《DNF》等竞品的长期游玩与拆解，利用 JavaScript 手写了本页面的推演逻辑。<br/>
+                        本工具的初衷，是将本人文章当中相对抽象的经济学假说（如“预期管理”、“价格歧视”、“工作室悖论”）具象化为可交互的动态模型。但由于缺乏真实的工业化数据，个人粗浅的理解注定会导致底层的数学模型与相关常数设定与实际市场大盘不符。此件仅作个人学习、逻辑自证与抛砖引玉之用，恳请各位批评指正                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 导航 -->
+    <div class="sticky-nav py-3 px-4">
+        <div class="max-w-7xl mx-auto flex justify-start gap-8 text-xs font-semibold text-slate-400">
+            <a href="#section-sandbox" class="hover:text-blue-400 transition-colors flex items-center gap-2"><span class="text-base">⎈</span> 01. 动态调控沙盘系统</a>
+            <a href="#section-report" class="hover:text-blue-400 transition-colors flex items-center gap-2"><span class="text-base">▤</span> 02. 经济学可视化研报</a>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 模块一：沙盘控制台 (Interactive Sandbox) -->
+    <!-- ========================================== -->
+    <section id="section-sandbox" class="max-w-7xl mx-auto p-4 md:p-6 pt-8 space-y-6 relative z-10">
+        
+        <!-- 沙盘全局控制 -->
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-800/60 p-3 rounded-lg border border-slate-700 shadow-sm">
+            <div class="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+                <button id="btn-play" onclick="toggleSimulation()" class="btn-action btn-primary px-4 py-1.5 rounded text-xs shadow-md">
+                    ▶ 启动推演
+                </button>
+                <button id="btn-step" onclick="manualStep()" class="btn-action px-4 py-1.5 rounded text-xs">
+                    ⏭ 步进推演
+                </button>
+                <button id="btn-rewind" onclick="rewindState()" class="btn-action btn-disabled px-4 py-1.5 rounded text-xs" title="恢复至上一个物理节点">
+                    ⏪ 状态回溯
+                </button>
+                <div class="w-px h-4 bg-slate-600 mx-1"></div>
+                <button onclick="resetSimulation()" class="btn-action px-3 py-1.5 rounded text-xs">
+                    重置模型
+                </button>
+                <button onclick="toggleDocs()" class="btn-action px-3 py-1.5 rounded text-xs text-blue-300 border-blue-800 bg-blue-950/40 hover:bg-blue-900/60">
+                    查看底层公式模型
+                </button>
+            </div>
+            <div class="font-mono text-xs text-slate-400">
+                运行周期: <span id="val-day" class="text-slate-100 font-bold px-1 bg-slate-700 rounded">Day 000</span>
+            </div>
+        </div>
+
+        <!-- 核心大盘看板 -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
+            <div class="panel p-4 flex flex-col justify-between">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-1">活跃留存预估 (Retention)</div>
+                <div id="kpi-retention" class="text-xl font-mono font-bold text-blue-400">100%</div>
+                <div class="text-[9px] text-slate-500 mt-1">基准线: 70% 触发流失</div>
+            </div>
+            <div class="panel p-4 flex flex-col justify-between">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-1">大盘付费意愿 (Avg WTP)</div>
+                <div id="kpi-wtp" class="text-xl font-mono font-bold text-emerald-400">100%</div>
+                <div class="text-[9px] text-slate-500 mt-1">受社交展示价值驱动</div>
+            </div>
+            <div class="panel p-4 flex flex-col justify-between">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-1">通胀水位感知 (Perceived Ex)</div>
+                <div id="kpi-exchange" class="text-xl font-mono font-bold text-amber-400">1.00</div>
+                <div class="text-[9px] text-slate-500 mt-1">1.0为基准，向上通胀</div>
+            </div>
+            <div id="card-gini" class="panel p-4 flex flex-col justify-between transition-colors">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-1">财富基尼系数 (Gini Index)</div>
+                <div id="kpi-gini" class="text-xl font-mono font-bold text-rose-400">0.350</div>
+                <div class="text-[9px] text-slate-500 mt-1">健康阈值: 0.3 - 0.5</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+            
+            <!-- 左侧：参数输入区 -->
+            <div class="lg:col-span-3 flex flex-col gap-4">
+                
+                <div class="panel p-4 flex-1">
+                    <h2 class="text-[11px] font-bold text-slate-300 uppercase tracking-widest border-b border-slate-700 pb-2 mb-4">自然生态参数配置</h2>
+                    <div class="space-y-5">
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1.5 text-slate-400"><span title="生命周期自然衰减">生命周期自然损耗</span><span id="val-churn" class="font-mono text-slate-200">0.5% / d</span></div>
+                            <input type="range" id="slide-churn" class="track-blue" min="0" max="5" step="0.1" value="0.5">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1.5 text-slate-400"><span>活跃人口基数 (DAU)</span><span id="val-pop" class="font-mono text-slate-200">100,000</span></div>
+                            <input type="range" id="slide-pop" class="track-blue" min="5000" max="200000" step="1000" value="100000">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1.5 text-slate-400"><span title="贡献高APRU，不影响底层产出">外观付费核心受众</span><span id="val-whale-cos" class="font-mono text-slate-200">1.5%</span></div>
+                            <input type="range" id="slide-whale-cos" class="track-blue" min="0.1" max="5" step="0.1" value="1.5">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1.5 text-slate-400"><span title="GvG驱动，消耗大量底层材料">战力付费核心受众</span><span id="val-whale-com" class="font-mono text-slate-200">0.5%</span></div>
+                            <input type="range" id="slide-whale-com" class="track-rose" min="0.1" max="5" step="0.1" value="0.5">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1.5 text-slate-400"><span title="工业化代工产出节点">异常打金节点 (Bot)</span><span id="val-bot" class="font-mono text-slate-200">10.0%</span></div>
+                            <input type="range" id="slide-bot" class="track-amber" min="0" max="60" step="1" value="10">
+                        </div>
+                    </div>
+
+                    <!-- 隐藏状态变量 -->
+                    <div class="mt-6 pt-3 border-t border-slate-700 grid grid-cols-2 gap-3 text-[10px] text-slate-400">
+                        <div>
+                            <div>M1 真实通胀率</div>
+                            <div id="val-real-ex" class="font-mono text-slate-200 mt-0.5">1.00</div>
+                        </div>
+                        <div>
+                            <div>M1 实体蓄水池</div>
+                            <div id="val-pool" class="font-mono text-slate-200 mt-0.5">1.0M</div>
+                        </div>
+                        <div>
+                            <div>全局爆率干预值</div>
+                            <div id="val-nerf" class="font-mono text-slate-200 mt-0.5">1.00x</div>
+                        </div>
+                        <div>
+                            <div>内容新鲜度衰减</div>
+                            <div id="val-fatigue" class="font-mono text-slate-200 mt-0.5">1.00x</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 运营策略执行矩阵 -->
+                <div class="panel p-4">
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+                        <h2 class="text-[11px] font-bold text-slate-300 uppercase tracking-widest">调控策略执行</h2>
+                        <span class="text-[8px] text-slate-500 font-mono">RNG 0.8~1.2x</span>
+                    </div>
+                    
+                    <div class="mb-4 p-2 bg-slate-800/80 rounded border border-slate-700">
+                        <div class="flex justify-between text-[10px] mb-1 text-slate-400">
+                            <span title="模拟竞品冲击或舆情爆发">外部情绪扰动 (信心倍率)</span>
+                            <span id="val-sentiment" class="font-mono text-slate-200">1.00x</span>
+                        </div>
+                        <input type="range" id="slide-sentiment" class="track-amber" min="0.5" max="1.5" step="0.05" value="1.0">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <button onclick="fireEvent('gvg_war')" class="col-span-2 btn-action py-1.5 border-rose-800/50 bg-rose-950/30 text-rose-300 hover:bg-rose-900/50" title="刺激战力大R扫货，快速回收底层材料">
+                            投放 GvG 赛事节点 (产能回收)
+                        </button>
+                        
+                        <button onclick="fireEvent('cosmetic_whale')" class="btn-action py-1.5" title="拔高品牌调性，回收头部资源">
+                            投放高溢价外观
+                        </button>
+                        <button onclick="fireEvent('cosmetic_mass')" class="btn-action py-1.5 text-blue-300 border-blue-800/50 bg-blue-950/30 hover:bg-blue-900/50" title="价格歧视，释放平民购买力并拉升留存">
+                            投放低客单价外观
+                        </button>
+                        
+                        <button onclick="fireEvent('welfare')" class="btn-action py-1.5" title="直接进行底层财富再分配">
+                            投放系统级普发福利
+                        </button>
+                        <button onclick="fireEvent('ban')" class="btn-action py-1.5" title="强制清理脚本节点">
+                            执行高压封号策略
+                        </button>
+                        
+                        <button onclick="fireEvent('kol')" class="btn-action py-1.5" title="控制舆论导向，掩盖真实通胀数据">
+                            启用舆情预期管理
+                        </button>
+                        <button onclick="fireEvent('nerf')" class="btn-action py-1.5" title="后台隐性缩减全局掉落">
+                            微调后台掉落期望
+                        </button>
+                        
+                        <button onclick="fireEvent('season')" class="col-span-2 btn-action py-1.5 border-slate-500 bg-slate-700/60 text-slate-200 mt-1" title="清洗系统冗余数据，强制召回流失用户">
+                            执行大版本/赛季硬重启
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：图表与日志 -->
+            <div class="lg:col-span-9 flex flex-col gap-4">
+                
+                <!-- 状态反馈板 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div id="ai-panel" class="md:col-span-2 panel p-4 transition-all duration-300 flex flex-col justify-between border-l-4 status-stable">
+                        <div class="flex items-start gap-3 mb-2">
+                            <div class="flex-1">
+                                <div class="flex justify-between items-center mb-1">
+                                    <h3 class="font-bold text-slate-200 text-xs font-mono uppercase tracking-wider flex items-center gap-2">
+                                        <span id="ai-icon">📈</span> System Status
+                                    </h3>
+                                    <span id="sys-status" class="text-[10px] font-bold px-1.5 py-0.5 rounded border shadow-sm">NORMAL</span>
+                                </div>
+                                <p id="ai-text" class="text-xs text-slate-400 leading-relaxed mt-2">系统初始化完毕。支持步进推演与节点回溯，请配置参数以进行大盘压力测试。</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-slate-700/50 flex items-center gap-2">
+                            <span class="text-[9px] text-slate-500 font-mono tracking-wider uppercase">Active Modifiers:</span>
+                            <div id="ai-active-strats" class="flex flex-wrap gap-1.5">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 text-[9px] border border-slate-700">None</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-1 panel p-3 flex flex-col h-32 md:h-auto">
+                        <div class="text-[9px] text-slate-500 mb-1 border-b border-slate-700 pb-1 font-mono flex justify-between uppercase">
+                            <span>Event Log</span><span class="animate-pulse text-blue-500">_</span>
+                        </div>
+                        <div id="terminal" class="terminal-log text-[10px] font-mono flex-1 space-y-1 text-slate-400">
+                            <!-- Boot sequence will populate here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 监控图表 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                    <div class="panel p-4 flex flex-col">
+                        <h3 class="text-[11px] font-bold text-slate-300 mb-1 uppercase tracking-wider font-mono">Metric_01: 预期管理与实际通胀差</h3>
+                        <p class="text-[9px] text-slate-500 mb-3">实线: 蓄水池客观通胀率 | <span class="text-slate-300 border-b border-dashed border-slate-500">虚线: 用户感知汇率 (认知滞后)</span></p>
+                        <div class="chart-container flex-1"><canvas id="chart-exchange"></canvas></div>
+                    </div>
+                    <div class="panel p-4 flex flex-col">
+                        <h3 class="text-[11px] font-bold text-slate-300 mb-1 uppercase tracking-wider font-mono">Metric_02: 留存及付费动能分布</h3>
+                        <p class="text-[9px] text-slate-500 mb-3">红: 战力需求 | 绿: 外观需求 | 蓝: 留存 | 紫虚线: 财富基尼系数</p>
+                        <div class="chart-container flex-1"><canvas id="chart-health"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="w-full h-px bg-slate-800 my-10 relative z-10"></div>
+
+    <!-- ========================================== -->
+    <!-- 模块二：图文研报 (Visual Essay) -->
+    <!-- ========================================== -->
+    <section id="section-report" class="max-w-6xl mx-auto px-4 md:px-6 pb-24 space-y-16 relative z-10">
+        <div class="text-center max-w-3xl mx-auto">
+            <div class="inline-block px-3 py-1 mb-4 text-[10px] font-mono font-bold text-slate-400 bg-slate-800 rounded border border-slate-700 uppercase tracking-widest shadow-sm">
+                Theoretical Framework
+            </div>
+            <h2 class="text-2xl md:text-3xl font-bold tracking-tight mb-4 text-slate-200 drop-shadow-sm">
+                重构“工作室悖论”与虚拟经济逻辑
+            </h2>
+            <p class="text-slate-400 text-sm leading-relaxed text-left md:text-center">
+                在传统的运营分析中，我们常将现实世界的经济学定律（如劣币驱逐良币）生搬硬套于虚拟娱乐产业。但由于游戏系统独有的边界条件（零退出成本、边际产出受控），这些理论往往发生形变。以下为本沙盘底层的逻辑框架简述。
+            </p>
+        </div>
+
+        <!-- 01. 不可能三角 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center bg-[#1e293b]/70 p-6 md:p-8 rounded-xl border border-slate-700 shadow-md">
+            <div class="panel p-5 bg-[#0f172a]/70">
+                <h4 class="text-center text-xs font-bold text-slate-300 mb-4 font-mono uppercase tracking-wide">MMO Impossible Trinity Model</h4>
+                <div class="chart-container-large">
+                    <canvas id="chart-trinity"></canvas>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <h3 class="text-lg font-bold text-slate-200 border-b border-slate-700 pb-2">01. 宏观设计困境：MMO 的“不可能三角”</h3>
+                <p class="text-slate-400 text-xs leading-relaxed">
+                    借鉴宏观金融学中的“蒙代尔-弗莱明模型”，虚拟生态的顶层设计同样存在无法同时兼容的三个极点：**自由交易（高流动性）**、**数值深耕（高净值盈利闭环）**与**宏观经济稳定（通胀抗性）**。
+                </p>
+                <div class="space-y-3 mt-4 text-xs text-slate-300">
+                    <div class="p-3 bg-slate-800/80 rounded border-l-2 border-slate-500 shadow-sm">
+                        <strong class="text-slate-200 block mb-1">极端自由流向 (例: 早期《传奇》)</strong>
+                        舍弃官方数值深耕，换取绝对自由交易。结果是定价权旁落，线下黑市垄断生态底盘。
+                    </div>
+                    <div class="p-3 bg-slate-800/80 rounded border-l-2 border-rose-500 shadow-sm">
+                        <strong class="text-slate-200 block mb-1">极致商业化收割 (例: 《征途》)</strong>
+                        舍弃经济维稳，利用非线性数值公式（如减法防御溢价）刺激付费。结果是结构性通胀与阶层断裂。
+                    </div>
+                    <div class="p-3 bg-slate-800/80 rounded border-l-2 border-blue-500 shadow-sm">
+                        <strong class="text-slate-200 block mb-1">现代重构探索 (例: 现代MMO实践)</strong>
+                        主动弱化数值付费，利用“金本位”锚定与底层数据审计，试图在自由交易中维持大盘动态平稳。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 02. 零成本逃逸 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center lg:flex-row-reverse mt-12 bg-[#1e293b]/70 p-6 md:p-8 rounded-xl border border-slate-700 shadow-md">
+            <div class="space-y-4 lg:order-2">
+                <h3 class="text-lg font-bold text-slate-200 border-b border-slate-700 pb-2">02. 核心边界差异：零成本退出机制</h3>
+                <p class="text-slate-400 text-xs leading-relaxed">
+                    现实世界中，由于生存刚需（食宿），公众必须承受财富稀释的代价，劣币得以持续流通并完成驱逐过程。
+                </p>
+                <div class="p-4 bg-slate-800/90 border border-slate-600 rounded text-xs text-slate-300 leading-relaxed shadow-sm">
+                    在虚拟应用中，**用户退出的物理成本趋近于零**。当经济环境恶化越过忍耐阈值时，发生的并非系统内部的资产置换，而是直接触发全盘的**物理级用户流失 (Systemic Churn)**，最终导致生态热寂。这也是本沙盘中设定留存率跌破 70% 时自动扣减总人口的理论依据。
+                </div>
+            </div>
+            <div class="panel p-5 bg-[#0f172a]/70 lg:order-1">
+                <h4 class="text-center text-xs font-bold text-slate-300 mb-4 font-mono uppercase tracking-wide">Inflation Tolerance Threshold</h4>
+                <div class="chart-container-large">
+                    <canvas id="chart-exit-cost"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 03. 异化的供给 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center mt-12 bg-[#1e293b]/70 p-6 md:p-8 rounded-xl border border-slate-700 shadow-md">
+            <div class="panel p-5 bg-[#0f172a]/70">
+                <h4 class="text-center text-xs font-bold text-slate-300 mb-4 font-mono uppercase tracking-wide">Supply & Demand Fracture (Decline Phase)</h4>
+                <div class="chart-container-large">
+                    <canvas id="chart-supply-demand"></canvas>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <h3 class="text-lg font-bold text-slate-200 border-b border-slate-700 pb-2">03. 结构性断裂与“最后贷款人”异化</h3>
+                <p class="text-slate-400 text-xs leading-relaxed">
+                    在产品生命周期中后期，自然衰减导致底层手工产能萎缩。然而，受沉没成本与 GvG 社交需求驱动，头部高净值用户的物料消耗需求依然保持刚性。
+                </p>
+                <div class="p-4 bg-amber-950/20 border border-amber-900/50 rounded text-xs text-slate-300 shadow-sm">
+                    <strong class="text-amber-400 block mb-1">工业化产能的替代效应 (Bot Substitution)</strong>
+                    此时出现极大的供需剪刀差。异常打金节点（工作室）利用脚本填补了这一缺口。在这一畸形阶段，黑产实际上异化为了向头部用户提供“底层材料代工”的最后贷款人。这构成了运维策略上的严重悖论。
+                </div>
+            </div>
+        </div>
+
+        <!-- 04. 破局之道 -->
+        <div class="space-y-6 pt-12">
+            <div class="text-center max-w-2xl mx-auto">
+                <h3 class="text-lg font-bold text-slate-200 mb-2">04. 休克疗法风险与现代重构路径</h3>
+                <p class="text-slate-400 text-xs leading-relaxed">
+                    单一的“一刀切”强硬封禁会导致供给端瞬间休克，进而引发头部资金链断裂及整体生态崩溃。现代 MMO 更倾向于从底层商业模式入手进行重构。
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto mt-6">
+                <div class="panel p-5 border-l-2 border-red-500 flex flex-col justify-center">
+                    <h4 class="font-bold text-slate-200 text-xs mb-2">传统死局：强硬反制的连锁崩溃</h4>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        封杀脚本 $\rightarrow$ 底层产能瞬间清零 $\rightarrow$ 基础物价飙升引发平民破产 $\rightarrow$ 头部用户战力停滞 $\rightarrow$ 付费核心出局，全服停摆。
+                    </p>
+                </div>
+                <div class="panel p-5 border-l-2 border-blue-500 flex flex-col justify-center">
+                    <h4 class="font-bold text-slate-200 text-xs mb-2">重构一：泛娱乐流量池下沉</h4>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        缝合极低门槛的休闲/派对玩法，稳固底层 DAU 基数。只要维持可观的活跃人口展示面，头部用户的“社交支配展示”付费逻辑便可持续成立。
+                    </p>
+                </div>
+                <div class="panel p-5 border-l-2 border-emerald-500 flex flex-col justify-center">
+                    <h4 class="font-bold text-slate-200 text-xs mb-2">重构二：价格歧视与情绪抽水</h4>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        在通胀承压期，向底部市场投放低客单价（如6元）优质资产。以小额多次消费置换底部冗余货币，同时提供情绪增益对冲流失风险，实现软着陆。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 模态框：底层逻辑与公式说明 (IDE 风格) -->
+    <!-- ========================================== -->
+    <div id="doc-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#020617]/95 backdrop-blur hide-modal p-4">
+        <div class="panel w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-lg p-6 border border-slate-600 relative shadow-2xl">
+            <button onclick="toggleDocs()" class="absolute top-4 right-4 text-slate-500 hover:text-slate-300 text-2xl leading-none">&times;</button>
+            <h2 class="text-lg font-bold text-slate-100 mb-1 flex items-center gap-2">ENGINE_CORE_LOGIC // 演算逻辑说明</h2>
+            <p class="text-xs text-slate-500 mb-6 border-b border-slate-700 pb-3">Sandbox Mechanics & Pseudo-code Reference</p>
+            
+            <div class="space-y-6 text-slate-300">
+                <!-- 设计哲学 -->
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-[#0f172a] p-4 rounded border border-slate-700 shadow-inner">
+                        <h3 class="text-xs font-bold text-slate-200 mb-2">1. 价格歧视与分层投放</h3>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">
+                            <strong class="text-slate-300">高溢价外观</strong>用于拔高头部用户的付费天花板。<strong class="text-slate-300">低客单价（如6元）外观</strong>则用作底部抽水机，触发冲动消费清空沉淀 M1，同时转化为情绪价值提升底层留存。
+                        </p>
+                    </div>
+                    <div class="bg-[#0f172a] p-4 rounded border border-slate-700 shadow-inner">
+                        <h3 class="text-xs font-bold text-slate-200 mb-2">2. 预期管理与认知滞后</h3>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">
+                            大盘通胀时，用户的感知天然存在滞后。通过运营层面的**预期管理（如 KOL 引导）**，可暂时平滑恐慌曲线，为后台执行**隐性掉落调优**争取数据收敛的时间窗口。
+                        </p>
+                    </div>
+                    <div class="bg-[#0f172a] p-4 rounded border border-slate-700 shadow-inner">
+                        <h3 class="text-xs font-bold text-slate-200 mb-2">3. 社交消耗引擎 (GvG)</h3>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">
+                            在摒弃直接数值售卖的体系中，付费落点转移为“极品词条的洗练概率”。通过引入强社交的 GvG 赛事，刺激头部群体海量扫货底层产出的基础材料，构建消耗闭环。
+                        </p>
+                    </div>
+                </section>
+
+                <!-- 核心代码 -->
+                <section>
+                    <h3 class="text-xs font-bold text-slate-300 mb-3 border-b border-slate-700 pb-2">Core Dynamics (Pseudo-code)</h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        
+                        <div class="bg-[#0b1120] p-4 rounded border border-slate-700">
+                            <h4 class="font-bold text-blue-400 mb-2 text-[10px] uppercase tracking-wide">M1 蓄水池与认知缓冲</h4>
+                            <div class="text-[10px] font-mono text-slate-400 leading-relaxed">
+                                <span class="code-comment">// 1. 实体蓄水池运作 (受后台爆率微调参数制约)</span><br>
+                                <span class="text-rose-400">const</span> Total_Supply = (Manual_Output + Bot_Output) * <span class="text-slate-300">Hidden_Drop_Rate</span>;<br>
+                                Server_Pool += (Total_Supply - Total_Demand);<br>
+                                <span class="text-rose-400">const</span> Real_Exchange = Server_Pool / (Total_Demand * Velocity);<br><br>
+                                <span class="code-comment">// 2. 用户心理认知平滑计算</span><br>
+                                <span class="text-blue-300">if</span> (PR_Event_Active) {<br>
+                                &nbsp;&nbsp;Perceived_Ex = Apply_Smoothing(Perceived_Ex, 1.0); <span class="code-comment">// 舆情施压</span><br>
+                                } <span class="text-blue-300">else</span> {<br>
+                                &nbsp;&nbsp;Perceived_Ex = Converge(Perceived_Ex, Real_Exchange); <span class="code-comment">// 认知趋同</span><br>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0b1120] p-4 rounded border border-slate-700">
+                            <h4 class="font-bold text-blue-400 mb-2 text-[10px] uppercase tracking-wide">行为弹性与底层抽水</h4>
+                            <div class="text-[10px] font-mono text-slate-400 leading-relaxed">
+                                <span class="code-comment">// 1. 价格弹性反应 (基于【感知数据】)</span><br>
+                                <span class="text-blue-300">if</span> (Perceived_Ex > 1.5) {<br>
+                                &nbsp;&nbsp;Manual_Output *= 1.2; <span class="code-comment">// 增加在线时长对抗贬值</span><br>
+                                &nbsp;&nbsp;Normal_Cons *= 0.7; <span class="code-comment">// 缩减非必要开支</span><br>
+                                }<br><br>
+                                <span class="code-comment">// 2. 低净值外观投效 (Price Discrimination)</span><br>
+                                <span class="text-blue-300">if</span> (Low_Tier_Cosmetic_Active) {<br>
+                                &nbsp;&nbsp;Normal_Cons *= 2.5; <span class="code-comment">// 激活底部冗余消费能力</span><br>
+                                &nbsp;&nbsp;Retention += 10; <span class="code-comment">// 情绪价值转换为留存率增益</span><br>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0b1120] p-4 rounded border border-slate-700">
+                            <h4 class="font-bold text-blue-400 mb-2 text-[10px] uppercase tracking-wide">系统健康度损耗评估</h4>
+                            <div class="text-[10px] font-mono text-slate-400 leading-relaxed">
+                                <span class="code-comment">// 1. 自然生命周期损耗</span><br>
+                                DAU = DAU * (1 - Churn_Rate);<br><br>
+                                <span class="code-comment">// 2. 结构性环境恶化评估</span><br>
+                                <span class="text-rose-400">let</span> Ret = 100;<br>
+                                <span class="text-blue-300">if</span> (Perceived_Ex > 2.0) Ret -= Penalty(Perceived_Ex);<br>
+                                <span class="text-blue-300">if</span> (Gini_Index > 0.55) Ret -= Penalty(Gini_Index);<br>
+                                <span class="text-blue-300">if</span> (Top_WTP < 40) Ret -= 20; <span class="code-comment">// 消费端断裂引发底端绝望</span><br><br>
+                                <span class="code-comment">// 3. 外部情绪扰动引入</span><br>
+                                Ret *= Market_Sentiment_Multiplier;<br>
+                                <span class="text-blue-300">if</span> (Ret < 70) Trigger_Systemic_Churn();
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0b1120] p-4 rounded border border-slate-700">
+                            <h4 class="font-bold text-blue-400 mb-2 text-[10px] uppercase tracking-wide">分配失衡监测 (Gini)</h4>
+                            <div class="text-[10px] font-mono text-slate-400 leading-relaxed">
+                                <span class="text-rose-400">let</span> Gini_Delta = 0;<br>
+                                <span class="code-comment">// 工业化生产节点挤占实体生存空间</span><br>
+                                <span class="text-blue-300">if</span> (Bot_Ratio > 15%) Gini_Delta += Calc_Bot_Impact();<br>
+                                <span class="code-comment">// 结构性通胀导致的购买力差距拉大</span><br>
+                                <span class="text-blue-300">if</span> (Real_Exchange > 1.5) Gini_Delta += Calc_Inf_Impact();<br><br>
+                                <span class="code-comment">// 宏观福利手段的强平抑作用</span><br>
+                                <span class="text-blue-300">if</span> (System_Welfare_Active) {<br>
+                                &nbsp;&nbsp;Gini_Index = Math.max(0.2, Gini_Index - Welfare_Impact);<br>
+                                } <span class="text-blue-300">else</span> {<br>
+                                &nbsp;&nbsp;Gini_Index += Gini_Delta;<br>
+                                }
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+                <div class="mt-4 pt-4 text-center border-t border-slate-800">
+                    <button onclick="toggleDocs()" class="btn-action px-6 py-1.5 rounded text-xs">返回控制台</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JavaScript 逻辑与 Chart 渲染 -->
+    <!-- ========================================== -->
+    <script>
+        // --- 1. 配置参数 ---
+        const sharedTooltipConfig = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    return Array.isArray(label) ? label.join(' ') : label;
+                }
+            },
+            backgroundColor: 'rgba(15, 23, 42, 0.95)', titleColor: '#f8fafc', bodyColor: '#cbd5e1',
+            borderColor: '#334155', borderWidth: 1, padding: 10, titleFont: {family: 'Inter', size: 11}, bodyFont: {size: 10}
+        };
+
+        function wrapLabel(text) {
+            if (text.length <= 14) return text;
+            const chars = text.split(''); let lines = []; let currentLine = '';
+            for (let i = 0; i < chars.length; i++) {
+                currentLine += chars[i];
+                if (currentLine.length >= 10 && i !== chars.length - 1) { lines.push(currentLine); currentLine = ''; }
+            }
+            if (currentLine.length > 0) lines.push(currentLine);
+            return lines;
+        }
+
+        // --- 2. 沙盘引擎核心逻辑 ---
+        let isPlaying = false; let simTimer = null; let tickCount = 0; let stateHistory = []; 
+
+        let currentRealExchange = 1.0; let currentPerceivedExchange = 1.0; let currentGini = 0.35; 
+        let serverM1Pool = 1000000; let contentFatigue = 1.0; let hiddenDropNerf = 1.0; 
+        let eventMods = { cosmetic_whale: 0, cosmetic_mass: 0, gvg_war: 0, welfare: 0, season: 0, kol: 0 };
+        
+        const PROD_NORMAL = 50, CONS_NORMAL = 40;
+        const CONS_WHALE_COS = 100, CONS_WHALE_COM = 3000, PROD_BOT = 400;
+
+        const BUFFER_SIZE = 60;
+        let dataLabels, dataRealEx, dataPerceivedEx, dataWTP_Cos, dataWTP_Com, dataRetention, dataGini;
+
+        const elPop = document.getElementById('slide-pop'); const elWhaleCos = document.getElementById('slide-whale-cos');
+        const elWhaleCom = document.getElementById('slide-whale-com'); const elBot = document.getElementById('slide-bot');
+        const elChurn = document.getElementById('slide-churn'); const elSentiment = document.getElementById('slide-sentiment');
+        const valPop = document.getElementById('val-pop'); const valWhaleCos = document.getElementById('val-whale-cos');
+        const valWhaleCom = document.getElementById('val-whale-com'); const valBot = document.getElementById('val-bot');
+        const valChurn = document.getElementById('val-churn'); const valSentiment = document.getElementById('val-sentiment');
+        const term = document.getElementById('terminal'); const btnRewind = document.getElementById('btn-rewind');
+
+        let chartEx, chartHealth;
+
+        [elPop, elWhaleCos, elWhaleCom, elBot, elChurn, elSentiment].forEach(el => {
+            el.addEventListener('input', () => {
+                valPop.innerText = parseInt(elPop.value).toLocaleString();
+                valWhaleCos.innerText = parseFloat(elWhaleCos.value).toFixed(1) + '%';
+                valWhaleCom.innerText = parseFloat(elWhaleCom.value).toFixed(1) + '%';
+                valBot.innerText = parseInt(elBot.value) + '%';
+                valChurn.innerText = parseFloat(elChurn.value).toFixed(1) + '% / d';
+                valSentiment.innerText = parseFloat(elSentiment.value).toFixed(2) + 'x';
+            });
+        });
+
+        function getRngFactor() { return (Math.random() * 0.4 + 0.8); }
+        
+        function logMsg(msg, color="text-slate-400") {
+            const timeStr = tickCount.toString().padStart(3, '0');
+            term.innerHTML += `<div class="${color}">> [T-${timeStr}] ${msg}</div>`;
+            term.scrollTop = term.scrollHeight;
+        }
+
+        // 🌟 终极打磨：伪造终端启动序列，提升极客专业感
+        function simulateBootSequence() {
+            term.innerHTML = "";
+            const bootSequence = [
+                { msg: "> INITIALIZING ECHO KERNEL v2.4...", delay: 100 },
+                { msg: "> LOADING MACRO-ECONOMIC MODELS...", delay: 400 },
+                { msg: "> CONNECTING TO DATA STREAM...", delay: 700 },
+                { msg: "> ENVIRONMENT STABLE. READY FOR TESTING.", delay: 1000 }
+            ];
+            bootSequence.forEach(item => {
+                setTimeout(() => {
+                    term.innerHTML += `<div class="text-slate-500">${item.msg}</div>`;
+                    term.scrollTop = term.scrollHeight;
+                }, item.delay);
+            });
+        }
+
+        function toggleDocs() { document.getElementById('doc-modal').classList.toggle('hide-modal'); }
+
+        function fillInitialData() {
+            dataLabels = Array(BUFFER_SIZE).fill(''); dataRealEx = Array(BUFFER_SIZE).fill(1.0); dataPerceivedEx = Array(BUFFER_SIZE).fill(1.0);
+            dataWTP_Cos = Array(BUFFER_SIZE).fill(100); dataWTP_Com = Array(BUFFER_SIZE).fill(100); dataRetention = Array(BUFFER_SIZE).fill(100);
+            dataGini = Array(BUFFER_SIZE).fill(35); 
+        }
+
+        function initCharts() {
+            fillInitialData();
+            const commonOpts = {
+                maintainAspectRatio: false, animation: { duration: 0 }, 
+                scales: { x: { display: false }, y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: {color:'#64748b', font:{family:'JetBrains Mono', size:9}} } },
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                elements: { point: { radius: 0 }, line: { borderWidth: 1.5, borderJoinStyle: 'round' } }
+            };
+
+            // 🌟 终极打磨：软锁定 Y 轴下限/上限，避免数据微调时图表剧烈抖动
+            chartEx = new Chart(document.getElementById('chart-exchange').getContext('2d'), {
+                type: 'line',
+                data: { labels: dataLabels, datasets: [
+                    { label: 'Real', data: dataRealEx, borderColor: '#f59e0b', fill: true, backgroundColor: 'rgba(245,158,11,0.05)', tension: 0.2 },
+                    { label: 'Perceived', data: dataPerceivedEx, borderColor: '#cbd5e1', borderDash: [4, 4], borderWidth: 1, tension: 0.2 } 
+                ]}, 
+                options: { 
+                    ...commonOpts,
+                    scales: { ...commonOpts.scales, y: { ...commonOpts.scales.y, suggestedMin: 0.5, suggestedMax: 2.5 } }
+                }
+            });
+
+            chartHealth = new Chart(document.getElementById('chart-health').getContext('2d'), {
+                type: 'line',
+                data: { labels: dataLabels, datasets: [
+                    { label: 'WTP(外观)', data: dataWTP_Cos, borderColor: '#10b981', borderWidth: 1, tension: 0.2 },
+                    { label: 'WTP(战力)', data: dataWTP_Com, borderColor: '#f43f5e', borderWidth: 1.5, tension: 0.2 },
+                    { label: 'Retention', data: dataRetention, borderColor: '#3b82f6', tension: 0.2 },
+                    { label: 'Gini', data: dataGini, borderColor: '#8b5cf6', borderDash: [4, 4], tension: 0.2 }
+                ]},
+                options: { ...commonOpts, plugins: { legend: { display: true, labels: {color:'#94a3b8', boxWidth:8, font:{family:'Noto Sans SC', size:9}} } }, 
+                           scales: { y: { min: 0, max: 150, grid: { color: 'rgba(255,255,255,0.05)' }, ticks:{color:'#64748b'} } } }
+            });
+
+            renderStaticCharts();
+        }
+
+        function saveState() {
+            stateHistory.push({
+                tickCount, currentRealExchange, currentPerceivedExchange, currentGini, serverM1Pool, contentFatigue, hiddenDropNerf,
+                pop: elPop.value, wCos: elWhaleCos.value, wCom: elWhaleCom.value, bot: elBot.value, churn: elChurn.value, sentiment: elSentiment.value,
+                events: JSON.parse(JSON.stringify(eventMods)),
+                cL: [...dataLabels], cE: [...dataRealEx], cPE: [...dataPerceivedEx], cWCos: [...dataWTP_Cos], cWCom: [...dataWTP_Com], cR: [...dataRetention], cG: [...dataGini]
+            });
+            if(stateHistory.length > 60) stateHistory.shift(); 
+            btnRewind.classList.remove('btn-disabled'); 
+        }
+
+        function rewindState() {
+            if(stateHistory.length === 0) return;
+            if(isPlaying) toggleSimulation(); 
+            const ps = stateHistory.pop();
+            tickCount = ps.tickCount; currentRealExchange = ps.currentRealExchange; currentPerceivedExchange = ps.currentPerceivedExchange;
+            currentGini = ps.currentGini; serverM1Pool = ps.serverM1Pool; contentFatigue = ps.contentFatigue; hiddenDropNerf = ps.hiddenDropNerf;
+            eventMods = ps.events;
+
+            elPop.value = ps.pop; valPop.innerText = parseInt(ps.pop).toLocaleString();
+            elWhaleCos.value = ps.wCos; valWhaleCos.innerText = parseFloat(ps.wCos).toFixed(1) + '%';
+            elWhaleCom.value = ps.wCom; valWhaleCom.innerText = parseFloat(ps.wCom).toFixed(1) + '%';
+            elBot.value = ps.bot; valBot.innerText = parseInt(ps.bot) + '%';
+            elChurn.value = ps.churn; valChurn.innerText = parseFloat(ps.churn).toFixed(1) + '% / d';
+            elSentiment.value = ps.sentiment; valSentiment.innerText = parseFloat(ps.sentiment).toFixed(2) + 'x';
+
+            let sV = parseFloat(ps.sentiment);
+            if(sV < 0.9) valSentiment.className = "font-mono text-red-300 bg-red-950 px-1 rounded";
+            else if (sV > 1.1) valSentiment.className = "font-mono text-green-300 bg-green-950 px-1 rounded";
+            else valSentiment.className = "font-mono text-purple-300 bg-slate-900 px-1 rounded";
+
+            dataLabels = [...ps.cL]; dataRealEx = [...ps.cE]; dataPerceivedEx = [...ps.cPE];
+            dataWTP_Cos = [...ps.cWCos]; dataWTP_Com = [...ps.cWCom]; dataRetention = [...ps.cR]; dataGini = [...ps.cG];
+
+            document.getElementById('val-day').innerText = tickCount.toString().padStart(3, '0');
+            updateUIDisplays();
+            chartEx.data.datasets[0].data = dataRealEx; chartEx.data.datasets[1].data = dataPerceivedEx;
+            chartHealth.data.datasets[0].data = dataWTP_Cos; chartHealth.data.datasets[1].data = dataWTP_Com; chartHealth.data.datasets[2].data = dataRetention; chartHealth.data.datasets[3].data = dataGini;
+            chartEx.update(); chartHealth.update();
+            updateAI(); logMsg(`[数据回滚] 系统状态恢复至节点 T-${tickCount.toString().padStart(3, '0')}`, "text-blue-400");
+            if(stateHistory.length === 0) btnRewind.classList.add('btn-disabled');
+        }
+
+        function resetSimulation() {
+            if (isPlaying) toggleSimulation(); 
+            tickCount = 0; currentRealExchange = 1.0; currentPerceivedExchange = 1.0; currentGini = 0.35;
+            serverM1Pool = 1000000; contentFatigue = 1.0; hiddenDropNerf = 1.0;
+            eventMods = { cosmetic_whale: 0, cosmetic_mass: 0, gvg_war: 0, welfare: 0, season: 0, kol: 0 };
+            stateHistory = []; btnRewind.classList.add('btn-disabled');
+
+            document.getElementById('val-day').innerText = "000"; elPop.value = 100000; valPop.innerText = "100,000";
+            elWhaleCos.value = 1.5; valWhaleCos.innerText = "1.5%"; elWhaleCom.value = 0.5; valWhaleCom.innerText = "0.5%"; 
+            elBot.value = 10; valBot.innerText = "10%"; elChurn.value = 0.5; valChurn.innerText = "0.5% / d";
+            elSentiment.value = 1.0; valSentiment.innerText = "1.00x"; valSentiment.className = "font-mono text-purple-300 bg-slate-900 px-1 rounded";
+
+            fillInitialData();
+            chartEx.data.datasets[0].data = dataRealEx; chartEx.data.datasets[1].data = dataPerceivedEx; chartEx.data.datasets[0].borderColor = '#f59e0b';
+            chartHealth.data.datasets[0].data = dataWTP_Cos; chartHealth.data.datasets[1].data = dataWTP_Com; chartHealth.data.datasets[2].data = dataRetention; chartHealth.data.datasets[3].data = dataGini;
+            chartEx.update(); chartHealth.update(); updateUIDisplays();
+            
+            simulateBootSequence(); 
+            updateAI();
+        }
+
+        function fireEvent(type) {
+            const rng = getRngFactor(); const rTxt = rng.toFixed(2);
+            if(type === 'gvg_war') { eventMods.gvg_war = 4 * rng; logMsg(`[运营干预] 投放 GvG 赛事节点 (RNG:${rTxt}) -> 刺激顶部战力消耗，M1 蓄水池承压`, "text-slate-300"); }
+            if(type === 'cosmetic_whale') { eventMods.cosmetic_whale = 5 * rng; logMsg(`[商业化] 投放高净值核心资产 (RNG:${rTxt}) -> 拔高头部 WTP 阈值`, "text-slate-300"); }
+            if(type === 'cosmetic_mass') { eventMods.cosmetic_mass = 3 * rng; logMsg(`[商业化] 投放低客单价外观 (价格歧视) (RNG:${rTxt}) -> 激活底部冗余购买力，留存微升`, "text-slate-300"); }
+            if(type === 'ban') { let wipe = Math.min(1.0, 0.9 * rng); elBot.value = Math.max(0, parseInt(elBot.value) * (1 - wipe)); valBot.innerText = elBot.value + '%'; logMsg(`[风控行动] 执行高压封号策略 (RNG:${rTxt}) -> 清理 ${(wipe*100).toFixed(0)}% 异常产出节点`, "text-slate-300"); }
+            if(type === 'season') { eventMods.season = 4; let inf = Math.floor(80000 * rng); elPop.value = Math.min(200000, parseInt(elPop.value) + inf); valPop.innerText = parseInt(elPop.value).toLocaleString(); serverM1Pool *= 0.4; currentGini = 0.35; logMsg(`[架构重置] 投放重大资料片版本 (RNG:${rTxt}) -> 强行重构数据面并召回流量`, "text-blue-400"); }
+            if(type === 'kol') { eventMods.kol = 5 * rng; logMsg(`[预期管理] 启用外部舆情管控 (RNG:${rTxt}) -> 延缓底层对通胀的真实感知`, "text-slate-300"); }
+            if(type === 'nerf') { hiddenDropNerf = 0.5 * (1/rng); logMsg(`[数值微调] 后台隐性下调全盘掉落期望 (RNG:${rTxt}) -> 基础产出锐减`, "text-slate-300"); }
+            if(type === 'welfare') { eventMods.welfare = 5; currentGini = Math.max(0.2, currentGini - (0.15 * rng)); logMsg(`[经济维稳] 发放系统级全服福利 (RNG:${rTxt}) -> 强力平抑基尼指数`, "text-slate-300"); }
+            if(!isPlaying) { processTick(); saveState(); stateHistory.pop(); } 
+        }
+
+        function manualStep() { if (isPlaying) toggleSimulation(); processTick(); }
+
+        function processTick() {
+            saveState(); 
+            tickCount++; document.getElementById('val-day').innerText = tickCount.toString().padStart(3, '0');
+
+            let currentPop = parseInt(elPop.value);
+            currentPop = Math.floor(currentPop * (1 - (parseFloat(elChurn.value) / 100))); 
+            
+            let pCos = parseFloat(elWhaleCos.value)/100; let pCom = parseFloat(elWhaleCom.value)/100; let pBot = parseInt(elBot.value)/100;
+            let sentiment = parseFloat(elSentiment.value); let baseNoise = 1.0 + (Math.random() * 0.04 - 0.02); 
+
+            contentFatigue *= 0.995; hiddenDropNerf = Math.min(1.0, hiddenDropNerf + 0.05); 
+            if (eventMods.cosmetic_whale > 0) { contentFatigue = Math.min(1.5, contentFatigue + 0.2); eventMods.cosmetic_whale -= 0.5; }
+            if (eventMods.season > 0) { contentFatigue = 1.3; eventMods.season -= 1; }
+            contentFatigue = Math.max(0.3, contentFatigue); 
+
+            let socialIndex = Math.min(1.2, currentPop / 100000);
+            let wtpCos = 100 * socialIndex * contentFatigue * baseNoise * sentiment; 
+            let wtpCom = 100 * socialIndex * baseNoise * sentiment; 
+            
+            if (eventMods.kol > 0) { wtpCos *= 1.1; wtpCom *= 1.05; }
+            if (eventMods.gvg_war > 0) { wtpCom *= 1.8; eventMods.gvg_war -= 0.5; } 
+
+            let curNormProd = PROD_NORMAL; let curNormCons = CONS_NORMAL;
+            if (eventMods.cosmetic_mass > 0) { curNormCons *= 2.5; eventMods.cosmetic_mass -= 0.5; } 
+            if (currentPerceivedExchange > 1.5) { curNormProd *= 1.2; curNormCons *= 0.7; } 
+            else if (currentPerceivedExchange < 0.8) { curNormProd *= 0.9; curNormCons *= 1.2; }
+
+            let curWhaleComCons = CONS_WHALE_COM;
+            if (eventMods.gvg_war > 0) curWhaleComCons *= 4.0; 
+
+            let supply = (currentPop * (1 - pCos - pCom - pBot) * curNormProd * hiddenDropNerf) + (currentPop * pBot * PROD_BOT * hiddenDropNerf);
+            let demand = (currentPop * (1 - pCos - pCom - pBot) * curNormCons) + (currentPop * pCos * CONS_WHALE_COS * (wtpCos/100)) + (currentPop * pCom * curWhaleComCons * (wtpCom/100));
+            
+            serverM1Pool += (supply - demand); serverM1Pool = Math.max(10000, serverM1Pool); 
+            let targetExchange = serverM1Pool / (demand * 10); 
+            currentRealExchange = currentRealExchange * 0.8 + targetExchange * 0.2; currentRealExchange = Math.max(0.1, currentRealExchange); 
+
+            if (eventMods.kol > 0) { currentPerceivedExchange = currentPerceivedExchange * 0.9 + 1.0 * 0.1; eventMods.kol -= 0.5; } 
+            else { currentPerceivedExchange = currentPerceivedExchange * 0.85 + currentRealExchange * 0.15; }
+
+            let giniDelta = 0;
+            if (pBot > 0.15) giniDelta += (pBot - 0.15) * 0.0012; 
+            if (currentRealExchange > 1.5) giniDelta += 0.008; 
+            if (giniDelta === 0 && eventMods.welfare <= 0) currentGini = currentGini * 0.96 + 0.35 * 0.04; 
+            else currentGini += giniDelta;
+            if(eventMods.welfare > 0) eventMods.welfare -= 0.5;
+            currentGini = Math.min(0.99, Math.max(0.2, currentGini));
+
+            let retention = 100;
+            if (currentPerceivedExchange > 2.0) retention -= (currentPerceivedExchange * 12); 
+            if (currentGini > 0.55) retention -= ((currentGini - 0.55) * 200); 
+            if ((wtpCos + wtpCom)/2 < 40) retention -= 20; 
+            if (eventMods.cosmetic_mass > 0) retention += 12; 
+            
+            retention = retention * sentiment; 
+            retention = Math.max(5, Math.min(100, retention));
+
+            if (retention < 70 && currentPop > 5000) {
+                let popLoss = Math.floor(currentPop * ((100 - retention) / 1000)); 
+                currentPop -= popLoss; 
+                if(tickCount % 5 === 0) logMsg(`[系统警告] 留存率超下限阈值，触发结构性人口流失 (-${popLoss} DAU)`, "text-rose-400");
+            }
+
+            elPop.value = currentPop; valPop.innerText = currentPop.toLocaleString();
+            updateUIDisplays((wtpCos+wtpCom)/2, retention);
+            
+            dataLabels.shift(); dataLabels.push(`T${tickCount}`);
+            dataRealEx.shift(); dataRealEx.push(currentRealExchange); dataPerceivedEx.shift(); dataPerceivedEx.push(currentPerceivedExchange); 
+            dataWTP_Cos.shift(); dataWTP_Cos.push(wtpCos); dataWTP_Com.shift(); dataWTP_Com.push(wtpCom);
+            dataRetention.shift(); dataRetention.push(retention); dataGini.shift(); dataGini.push(currentGini * 100);
+
+            if(currentRealExchange > 2.0) chartEx.data.datasets[0].borderColor = '#f43f5e'; 
+            else if(currentRealExchange < 0.5) chartEx.data.datasets[0].borderColor = '#8b5cf6'; 
+            else chartEx.data.datasets[0].borderColor = '#f59e0b'; 
+
+            chartEx.update(); chartHealth.update(); updateAI();
+        }
+
+        function updateUIDisplays(avgWtp = (dataWTP_Cos[dataWTP_Cos.length-1]+dataWTP_Com[dataWTP_Com.length-1])/2, ret = dataRetention[dataRetention.length-1]) {
+            document.getElementById('kpi-wtp').innerText = Math.round(avgWtp) + '%';
+            document.getElementById('kpi-retention').innerText = Math.round(ret) + '%';
+            document.getElementById('kpi-exchange').innerText = currentPerceivedExchange.toFixed(2); 
+            document.getElementById('kpi-gini').innerText = currentGini.toFixed(3);
+            
+            document.getElementById('val-real-ex').innerText = currentRealExchange.toFixed(2);
+            document.getElementById('val-pool').innerText = (serverM1Pool/1000000).toFixed(2) + 'M';
+            document.getElementById('val-nerf').innerText = hiddenDropNerf.toFixed(2) + 'x';
+            document.getElementById('val-fatigue').innerText = contentFatigue.toFixed(2) + 'x';
+
+            const cardGini = document.getElementById('card-gini');
+            if(currentGini > 0.6) { cardGini.className = "panel p-4 flex flex-col justify-between transition-colors status-danger"; }
+            else { cardGini.className = "panel p-4 flex flex-col justify-between transition-colors"; }
+        }
+
+        function updateAI() {
+            let ret = dataRetention[dataRetention.length-1]; let pop = parseInt(elPop.value); let sentiment = parseFloat(elSentiment.value);
+            const panel = document.getElementById('ai-panel'); 
+            // Check for existence in case the DOM changes
+            const icon = document.getElementById('ai-icon');
+            const text = document.getElementById('ai-text'); 
+            const status = document.getElementById('sys-status');
+            const stratBox = document.getElementById('ai-active-strats');
+            
+            if (!panel || !text || !status || !stratBox) return;
+
+            panel.className = "md:col-span-2 panel p-4 transition-all duration-300 flex flex-col justify-between border-l-4";
+
+            let buffText = ""; let bubble = currentRealExchange - currentPerceivedExchange;
+            if (eventMods.gvg_war > 0) buffText += ` | GvG 抽水中`;
+            if (eventMods.cosmetic_mass > 0) buffText += ` | 价格歧视生效，留存回暖`;
+            if (sentiment < 0.9) buffText += ` | 外部情绪偏量看空`;
+            if (bubble > 0.5) buffText += ` | 认知差量偏大(通胀滞后)`;
+
+            if (currentGini > 0.65) {
+                panel.classList.add('status-danger'); 
+                if (icon) icon.innerText = "⚠️";
+                text.innerHTML = "<strong>严重警告：</strong> 基尼系数超限。底层生态承压过载，已引发结构性流失风险。" + buffText;
+                status.innerText = "CRITICAL_RISK"; status.className = "text-[10px] font-bold px-1.5 py-0.5 rounded border border-rose-500 text-rose-500 bg-rose-950/30";
+            } else if (currentPerceivedExchange > 2.5) {
+                panel.classList.add('status-warning'); 
+                if (icon) icon.innerText = "📉";
+                text.innerHTML = "<strong>波动提示：</strong> 认知滞后期结束，面临通胀挤兑风险，建议执行缩水干预策略。" + buffText;
+                status.innerText = "INFLATION_ALERT"; status.className = "text-[10px] font-bold px-1.5 py-0.5 rounded border border-amber-500 text-amber-500 bg-amber-950/30";
+            } else if (ret < 60 || pop < 20000) {
+                panel.classList.add('border-purple-500', 'bg-purple-900/10'); 
+                if (icon) icon.innerText = "🛑";
+                text.innerHTML = "<strong>停摆预警：</strong> 基础活跃数据跌破承载下限，头部消费意愿归零。" + buffText;
+                status.innerText = "SYSTEM_HALT"; status.className = "text-[10px] font-bold px-1.5 py-0.5 rounded border border-purple-500 text-purple-400 bg-purple-950/30";
+            } else {
+                panel.classList.add('status-stable'); 
+                if (icon) icon.innerText = "📈";
+                text.innerHTML = "<strong>状态稳定：</strong> 宏观运行指标健康。各层级商业化收割与底层产出维持在合理动态平衡区间。" + buffText;
+                status.innerText = "NORMAL"; status.className = "text-[10px] font-bold px-1.5 py-0.5 rounded border border-emerald-500 text-emerald-500 bg-emerald-950/30";
+            }
+
+            let stratsHtml = '';
+            if (eventMods.gvg_war > 0) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">赛事节点 (${Math.ceil(eventMods.gvg_war)})</span>`;
+            if (eventMods.cosmetic_whale > 0) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">溢价投放 (${Math.ceil(eventMods.cosmetic_whale)})</span>`;
+            if (eventMods.cosmetic_mass > 0) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">下沉投放 (${Math.ceil(eventMods.cosmetic_mass)})</span>`;
+            if (eventMods.kol > 0) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">预期管理 (${Math.ceil(eventMods.kol)})</span>`;
+            if (hiddenDropNerf < 0.95) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">掉落抑制</span>`;
+            if (eventMods.welfare > 0) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">福利干预 (${Math.ceil(eventMods.welfare)})</span>`;
+            if (eventMods.season > 0) stratsHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px] border border-slate-600">版本重构 (${Math.ceil(eventMods.season)})</span>`;
+            if (stratsHtml === '') stratsHtml = `<span class="px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-500 text-[9px] border border-slate-700/50">无干预进程</span>`;
+            stratBox.innerHTML = stratsHtml;
+        }
+
+        function toggleSimulation() {
+            const btn = document.getElementById('btn-play');
+            if (isPlaying) {
+                clearInterval(simTimer); isPlaying = false;
+                btn.innerHTML = "▶ 恢复推演"; btn.classList.replace('btn-disabled', 'btn-primary');
+                logMsg("[系统] 引擎挂载保护，支持通过单步面板观测快照数据", "text-slate-500");
+            } else {
+                simTimer = setInterval(processTick, 700); isPlaying = true;
+                btn.innerHTML = "⏸ 暂停推演"; btn.classList.replace('btn-primary', 'btn-disabled');
+                logMsg("[系统] 时序自动化推演程序启动", "text-blue-400");
+            }
+        }
+
+        // --- 3. 静态图表渲染 (模块二) ---
+        function renderStaticCharts() {
+            const commonOptions = {
+                maintainAspectRatio: false, 
+                scales: { 
+                    y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: {size: 10} } }, 
+                    x: { grid: { display: false }, ticks: { color: '#94a3b8', font: {size: 10} } } 
+                }, 
+                plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Noto Sans SC', size: 11 } } }, tooltip: sharedTooltipConfig }
+            };
+
+            const ctxTrinity = document.getElementById('chart-trinity').getContext('2d');
+            new Chart(ctxTrinity, {
+                type: 'radar',
+                data: {
+                    labels: [wrapLabel('资本自由流转 (Free Trade)'), wrapLabel('价值边界拓展 (Monetization)'), wrapLabel('宏观价格平稳 (Stability)')],
+                    datasets: [
+                        { label: '自然演化流', data: [90, 10, 80], backgroundColor: 'rgba(59, 130, 246, 0.1)', borderColor: '#3b82f6', borderWidth: 2 },
+                        { label: '强商业化流', data: [80, 100, 10], backgroundColor: 'rgba(244, 63, 94, 0.1)', borderColor: '#f43f5e', borderWidth: 2 },
+                        { label: '调控重构流', data: [85, 10, 95], backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: '#10b981', borderWidth: 2 }
+                    ]
+                },
+                options: { maintainAspectRatio: false, scales: { r: { angleLines: { color: 'rgba(255,255,255,0.05)' }, grid: { color: 'rgba(255,255,255,0.05)' }, pointLabels: { color: '#94a3b8', font: { size: 10 } }, ticks: { display: false, max: 100 } } }, plugins: { legend: { labels: { color: '#cbd5e1' } }, tooltip: sharedTooltipConfig } }
+            });
+
+            const ctxExit = document.getElementById('chart-exit-cost').getContext('2d');
+            new Chart(ctxExit, {
+                type: 'line',
+                data: {
+                    labels: [wrapLabel('通胀初现'), wrapLabel('价格失锚'), wrapLabel('结构固化'), wrapLabel('系统性崩溃')],
+                    datasets: [
+                        { label: '现实经济体存留 (刚需束缚)', data: [100, 98, 95, 85], borderColor: '#3b82f6', borderWidth: 2, tension: 0.3, pointRadius: 3 },
+                        { label: '虚拟应用存留 (零成本阻断)', data: [95, 75, 30, 5], borderColor: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.05)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 3 }
+                    ]
+                },
+                options: { ...commonOptions, scales: { y: { ...commonOptions.scales.y, max: 110, ticks: { ...commonOptions.scales.y.ticks, callback: v=>v+'%' } } } }
+            });
+
+            const ctxSD = document.getElementById('chart-supply-demand').getContext('2d');
+            new Chart(ctxSD, {
+                type: 'bar',
+                data: {
+                    labels: ['拓荒阶段', '平稳运行阶段', '自然衰减阶段', '异常节点代工阶段'],
+                    datasets: [
+                        { type: 'bar', label: '真实用户手工产能', data: [8000, 7000, 2000, 500], backgroundColor: '#3b82f6', stack: 'Stack 0' },
+                        { type: 'bar', label: '工业化异常产能 (Bot)', data: [1000, 1500, 6000, 8500], backgroundColor: 'rgba(244, 63, 94, 0.8)', stack: 'Stack 0' },
+                        { type: 'line', label: '高净值用户刚需消耗线', data: [8500, 8200, 7800, 7500], borderColor: '#f59e0b', borderWidth: 2, pointBackgroundColor: '#f59e0b', pointRadius: 3, tension: 0.2 }
+                    ]
+                },
+                options: { ...commonOptions, interaction: { mode: 'index', intersect: false }, scales: { y: { ...commonOptions.scales.y, title: { display: true, text: '材料吞吐量测算 (W)', color: '#475569', font: { size: 10 } } }, x: { ...commonOptions.scales.x, stacked: true } } }
+            });
+        }
+
+        window.onload = () => {
+            initCharts();
+            for(let i=0; i<BUFFER_SIZE; i++) processTick(); 
+            clearInterval(simTimer); isPlaying = false;
+            tickCount = 0; document.getElementById('val-day').innerText = "000";
+            stateHistory = []; btnRewind.classList.add('btn-disabled'); 
+            
+            simulateBootSequence();
+            updateAI();
+        };
+    </script>
+</body>
+</html>
